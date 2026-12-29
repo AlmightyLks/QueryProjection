@@ -2,9 +2,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace QueryProjection.Tests;
 
-public class EFCoreTests : IDisposable
+[TestClass]
+public sealed class EFCoreTests : IDisposable
 {
-    private AppContext _context;
+    private readonly AppContext _context;
 
     private const string FirstName = "John";
     private const string LastName = "Doe";
@@ -38,7 +39,7 @@ public class EFCoreTests : IDisposable
         _context.Dispose();
     }
 
-    [Fact]
+    [TestMethod]
     public void CanProject_OneLayer_Successfully()
     {
         var fromToMapping = new List<IMapping<Person>>()
@@ -49,24 +50,22 @@ public class EFCoreTests : IDisposable
 
         var query = _context.People.Project(fromToMapping);
         var queryString = query.ToQueryString();
-        Assert.DoesNotContain(nameof(Person.IdCard), queryString);
-        Assert.Contains(nameof(Person.FavouriteSnack), queryString);
-        Assert.Contains(nameof(Person.FavouriteAnimal), queryString);
+        queryString.ShouldNotContain(nameof(Person.IdCard));
+        queryString.ShouldContain(nameof(Person.FavouriteSnack));
+        queryString.ShouldContain(nameof(Person.FavouriteAnimal));
 
         var result = query.First();
         var fields = result.GetType().GetFields();
-        Assert.Equal(2, fields.Length);
+        fields.Length.ShouldBe(2);
 
-        var field = fields.FirstOrDefault(x => x.Name == "FavSnack");
-        Assert.NotNull(field);
-        Assert.Equal(FavouriteSnack, field.GetValue(result));
+        var field = fields.FirstOrDefault(x => x.Name == "FavSnack").ShouldNotBeNull();
+        field.GetValue(result).ShouldBe(FavouriteSnack);
 
-        field = fields.FirstOrDefault(x => x.Name == "HasLionAsAnimal");
-        Assert.NotNull(field);
-        Assert.Equal(true, field.GetValue(result));
+        field = fields.FirstOrDefault(x => x.Name == "HasLionAsAnimal").ShouldNotBeNull();
+        field.GetValue(result).ShouldBe(true);
     }
 
-    [Fact]
+    [TestMethod]
     public void CanProject_TwoLayers_Successfully()
     {
         var fromToMapping = new List<IMapping<Person>>()
@@ -77,21 +76,19 @@ public class EFCoreTests : IDisposable
 
         var query = _context.People.Project(fromToMapping);
         var queryString = query.ToQueryString();
-        Assert.Contains(nameof(Person.IdCard), queryString);
-        Assert.DoesNotContain(nameof(Person.FavouriteAnimal), queryString);
-        Assert.DoesNotContain(nameof(Person.FavouriteSnack), queryString);
+        queryString.ShouldContain(nameof(Person.IdCard));
+        queryString.ShouldNotContain(nameof(Person.FavouriteAnimal));
+        queryString.ShouldNotContain(nameof(Person.FavouriteSnack));
 
         var result = query.First();
         var fields = result.GetType().GetFields();
-        Assert.Equal(2, fields.Length);
+        fields.Length.ShouldBe(2);
 
-        var field = fields.FirstOrDefault(x => x.Name == "FirstName");
-        Assert.NotNull(field);
-        Assert.Equal(FirstName, field.GetValue(result));
+        var field = fields.FirstOrDefault(x => x.Name == "FirstName").ShouldNotBeNull();
+        field.GetValue(result).ShouldBe(FirstName);
 
-        field = fields.FirstOrDefault(x => x.Name == "HasJohnOnIdCard");
-        Assert.NotNull(field);
-        Assert.Equal(true, field.GetValue(result));
+        field = fields.FirstOrDefault(x => x.Name == "HasJohnOnIdCard").ShouldNotBeNull();
+        field.GetValue(result).ShouldBe(true);
     }
 }
 
